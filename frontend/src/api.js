@@ -79,6 +79,11 @@ export const api = {
   getAnalysisCharts: (time = '14:00') =>
     fetchJson(`/api/analysis/charts?time=${encodeURIComponent(time)}`),
 
+  getHeatStatus: () => fetchJson('/api/heat/status'),
+  calculatePersonalizedRisk: (params) => fetchJson('/api/risk/calculate', { method: 'POST', body: JSON.stringify(params) }),
+  calculateCoolingPath: (params) => fetchJson('/api/route/cooling', { method: 'POST', body: JSON.stringify(params) }),
+  getRecommendations: (age, workerMode, workIntensity) => fetchJson(`/api/recommendations?age=${age}&worker_mode=${workerMode}&work_intensity=${workIntensity}`),
+
   // AI Heat Agent
   askAIAgent: (query, context = null) =>
     fetchJson('/api/ai/ask', {
@@ -105,3 +110,7 @@ export const fetchAssetAudit = api.auditAssets;
 export const simulateDigitalTwin = api.simulateInterventions;
 export const fetchSimulationVideoFrames = api.getSimulationVideoFrames;
 export const fetchFortyGuardReports = api.getReports;
+export const fetchHeatStatus = api.getHeatStatus;
+export const calculatePersonalizedRisk = api.calculatePersonalizedRisk;
+export const calculateCoolingPath = api.calculateCoolingPath;
+export const fetchRecommendations = api.getRecommendations;

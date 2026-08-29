@@ -54,4 +54,19 @@ npm.cmd run build
 5. AI Heat Planning Advisor grounded in FortyGuard microclimate parameters.
 6. Viewer for the nine FortyGuard Heat Intelligence reports.
 
+## Personalized Heat Safety
+
+The **Heat Safety** tab adds age-aware safety guidance, worker-mode exposure controls, personalized cooling paths, and a daily heat planner.
+
+- Age bands: 0–3, 4–15, 16–22, 23–50, and 51–100 (non-overlapping).
+- Outdoor Worker Mode supports light, moderate, and heavy physical work.
+- Cooling paths extend the existing A* router with time-of-day heat, shade, distance, and vulnerability costs.
+- The dashboard refreshes its heat status on a two-hour (`7200` second) cadence and labels the report-derived source/cache state.
+
+Key API endpoints: `POST /api/risk/calculate`, `POST /api/route/cooling`, `GET /api/recommendations`, `GET /api/worker-risk`, `GET /api/heat/current`, and `GET /api/heat/status`.
+
+### Hackathon demo
+
+Open **Heat Safety**, choose **Child 4–15**, set 2 PM, and generate a cooling path. Then enable **Worker** mode and choose an intensity to see occupational heat guidance. Finally choose **51–100** to show stronger vulnerability-aware alerts and expand the Daily Heat Planner.
+
 For technical details, see [HEATPATH_AI_SYSTEM_REPORT.md](./HEATPATH_AI_SYSTEM_REPORT.md).

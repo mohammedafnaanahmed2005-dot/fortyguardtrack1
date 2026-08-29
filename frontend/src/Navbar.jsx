@@ -1,8 +1,9 @@
 import React from 'react';
-import { Flame, Navigation, Satellite, PlayCircle, BarChart3, ShieldAlert, Cpu, FileText, Sparkles, Radio } from 'lucide-react';
+import { Flame, Navigation, Satellite, PlayCircle, BarChart3, ShieldAlert, Cpu, FileText, Sparkles, Radio, HeartPulse } from 'lucide-react';
 
 export default function Navbar({ activeTab, setActiveTab, stats }) {
   const navItems = [
+    { id: 'heat_safety', label: 'Heat Safety', icon: HeartPulse, badge: 'Personalized' },
     { id: 'routes', label: 'Cool Routes', icon: Navigation, badge: '56% Cooler' },
     { id: 'map_view', label: 'Satellite & Infrared', icon: Satellite, badge: 'FLIR' },
     { id: 'simulation_video', label: 'Simulation Video', icon: PlayCircle, badge: 'Animated' },

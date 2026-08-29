@@ -176,5 +176,21 @@ class RoutingService:
             }
         }
 
+    def plan_cooling_route(self, origin_id: str, destination_id: str, time_query: str, vulnerability_multiplier: float = 1.0, max_risk: int = 75) -> Dict[str, Any]:
+        """A personalized, time-dependent A* route with heat and vulnerability weighted ahead of distance."""
+        graph = self.get_annotated_graph(time_query)
+        heat_weight = 0.92 if max_risk <= 50 else 0.84
+        route = self.router.find_route(
+            graph, origin_id, destination_id, dist_weight=1.0 - heat_weight,
+            heat_weight=heat_weight, time_query=time_query, vulnerability_multiplier=vulnerability_multiplier,
+        )
+        if not route:
+            return {"error": f"No valid route found between {origin_id} and {destination_id}"}
+        return {
+            "origin": graph["nodes"].get(origin_id, {}), "destination": graph["nodes"].get(destination_id, {}),
+            "departure_time": time_query, "route": {"label": "Personalized Cooling Path", "color": "#10b981", **route},
+            "algorithm": "A* using distance, time-of-day heat, shade relief, and profile vulnerability costs.",
+        }
+
 
 routing_service = RoutingService()

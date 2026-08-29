@@ -27,6 +27,8 @@ from heat_engine import (
     calculate_wbgt,
     classify_heat_risk
 )
+from heat_safety import calculate_personalized_risk, classify_age, update_status
+from risk_config import AGE_PROFILES
 
 app = FastAPI(
     title="HeatPath AI API",
@@ -68,6 +70,20 @@ class AIAgentQueryRequest(BaseModel):
         json_schema_extra={"example": "Why is the Coolest Route recommended over the fastest route at 2 PM?"},
     )
     context: Optional[Dict[str, Any]] = None
+
+
+class PersonalizedRiskRequest(BaseModel):
+    age: int = Field(..., ge=0, le=100)
+    exposure_minutes: int = Field(default=30, ge=0, le=720)
+    worker_mode: bool = False
+    work_intensity: str = Field(default="moderate", pattern="^(light|moderate|heavy)$")
+    departure_time: str = "14:00"
+
+
+class CoolingRouteRequest(PersonalizedRiskRequest):
+    origin_id: str = "N_CARSON_TRANSIT"
+    destination_id: str = "N_ESKENAZI_HEALTH"
+    max_acceptable_risk: int = Field(default=75, ge=0, le=100)
 
 
 # ─── Core Endpoints ───────────────────────────────────────────────
@@ -361,6 +377,52 @@ async def get_analysis_charts(time: str = Query("14:00")):
         "route_comparison": route_comparison,
         "summary_stats": route_data.get("comparison_summary", {})
     }
+
+
+@app.get("/api/heat/status")
+async def get_heat_status():
+    """Refresh metadata for the two-hour client refresh cadence."""
+    return update_status()
+
+
+@app.get("/api/heat/current")
+async def get_current_heat(time: str = Query("14:00")):
+    return fortyguard_service.calculate_location_temperature(39.7684, -86.1580, fortyguard_service.parse_hour(time))
+
+
+@app.post("/api/risk/calculate")
+async def calculate_risk(req: PersonalizedRiskRequest):
+    heat = fortyguard_service.calculate_location_temperature(39.7684, -86.1580, fortyguard_service.parse_hour(req.departure_time))
+    return calculate_personalized_risk(heat, req.age, req.exposure_minutes, req.worker_mode, req.work_intensity)
+
+
+@app.post("/api/route/cooling")
+async def calculate_cooling_path(req: CoolingRouteRequest):
+    age_group = classify_age(req.age)
+    vulnerability = 1.0 + (AGE_PROFILES[age_group]["vulnerability"] / 100.0)
+    result = routing_service.plan_cooling_route(req.origin_id, req.destination_id, req.departure_time, vulnerability, req.max_acceptable_risk)
+    if "error" in result:
+        raise HTTPException(status_code=400, detail=result["error"])
+    heat = fortyguard_service.calculate_location_temperature(39.7684, -86.1580, fortyguard_service.parse_hour(req.departure_time))
+    result["personalized_risk"] = calculate_personalized_risk(heat, req.age, req.exposure_minutes, req.worker_mode, req.work_intensity, result["route"])
+    return result
+
+
+@app.get("/api/recommendations")
+async def get_daily_recommendations(age: int = Query(35, ge=0, le=100), worker_mode: bool = False, work_intensity: str = "moderate"):
+    periods = [("6 AM – 9 AM", "07:30"), ("9 AM – 12 PM", "10:30"), ("12 PM – 3 PM", "13:30"), ("3 PM – 6 PM", "16:30"), ("6 PM – 9 PM", "19:30"), ("9 PM – 6 AM", "23:00")]
+    entries = []
+    for label, time in periods:
+        heat = fortyguard_service.calculate_location_temperature(39.7684, -86.1580, fortyguard_service.parse_hour(time))
+        risk = calculate_personalized_risk(heat, age, 30, worker_mode, work_intensity)
+        entries.append({"period": label, "time": time, "expected_risk": risk["risk_level"], "recommended_activity": risk["recommended_action"], "cooling_areas": "Shaded route segments and mapped high-canopy areas", "hydration_reminder": risk["hydration_reminder"], "precautions": risk["precautions"]})
+    return {"profile": AGE_PROFILES[classify_age(age)]["label"], "data_note": "Recommendations use the platform's time-dependent FortyGuard report-derived heat model, not a live forecast.", "periods": entries}
+
+
+@app.get("/api/worker-risk")
+async def get_worker_risk(age: int = Query(30, ge=0, le=100), exposure_minutes: int = Query(60, ge=0, le=720), work_intensity: str = "moderate", time: str = "14:00"):
+    heat = fortyguard_service.calculate_location_temperature(39.7684, -86.1580, fortyguard_service.parse_hour(time))
+    return calculate_personalized_risk(heat, age, exposure_minutes, True, work_intensity)
 
 
 @app.post("/api/ai/ask")

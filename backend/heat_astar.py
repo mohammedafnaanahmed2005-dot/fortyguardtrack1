@@ -52,7 +52,8 @@ class HeatAStarRouter:
         goal_node_id: str,
         dist_weight: float = 0.5,
         heat_weight: float = 0.5,
-        time_query: str = "14:00"
+        time_query: str = "14:00",
+        vulnerability_multiplier: float = 1.0,
     ) -> Optional[Dict[str, Any]]:
         """
         Executes Heat-Aware A* pathfinding.
@@ -107,7 +108,8 @@ class HeatAStarRouter:
                 # Heat exposure = time * thermal stress * shade relief
                 stress_mult = calculate_thermal_stress_multiplier(edge_temp)
                 shade_relief = max(0.20, 1.0 - (edge_shade_pct / 100.0 * 0.80))
-                segment_heat_exposure = segment_time_sec * stress_mult * shade_relief
+                # Personal vulnerability changes the heat cost, never the measured temperature.
+                segment_heat_exposure = segment_time_sec * stress_mult * shade_relief * vulnerability_multiplier
 
                 # Multi-objective edge cost
                 normalized_dist_cost = edge_length / 50.0

@@ -9,6 +9,7 @@ import AssetHeatAudit from './AssetHeatAudit';
 import DigitalTwinSandbox from './DigitalTwinSandbox';
 import ReportsIntelligence from './ReportsIntelligence';
 import AIAgentAdvisor from './AIAgentAdvisor';
+import HeatSafetyDashboard from './HeatSafetyDashboard';
 import { fetchHeatmap, fetchAssetAudit, simulateDigitalTwin, calculateRoutes } from './api';
 import { THERMAL_PALETTES } from './heatConstants';
 import { Satellite, Flame } from 'lucide-react';
@@ -313,6 +314,16 @@ export default function App() {
                 activeRouteKey={activeRouteKey}
                 setActiveRouteKey={setActiveRouteKey}
                 routeResult={routeResult}
+              />
+            )}
+
+            {activeTab === 'heat_safety' && (
+              <HeatSafetyDashboard
+                currentTime={currentTime}
+                onCoolingPath={(data) => {
+                  setRouteResult({ ...data, routes: { cooling: data.route }, comparison_summary: { key_takeaway: data.algorithm } });
+                  setActiveRouteKey('cooling');
+                }}
               />
             )}
 
